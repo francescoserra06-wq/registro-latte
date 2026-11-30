@@ -79,7 +79,8 @@ textarea{width:100%;min-height:140px;font:13px ui-monospace,monospace;margin-top
 <section class="band alt" id="backup"><div>
 <h2>Backup ed esportazione</h2>
 <p class="hint">I dati restano solo su questo telefono. Fai un backup ogni tanto e conservalo (iCloud, Drive, email): serve anche per passare i dati a un altro telefono.</p>
-<div class="row"><button class="btn" id="exp" type="button">Esporta backup</button><label class="btn ghost" style="display:inline-flex;align-items:center">Importa backup<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn ghost" id="csv" type="button">Esporta CSV</button></div>
+<div class="row"><button class="btn" id="exp" type="button">Esporta backup</button><label class="btn ghost" style="display:inline-flex;align-items:center">Importa backup<input type="file" id="imp" hidden></label><button class="btn ghost" id="pasteBtn" type="button">Incolla backup</button><button class="btn ghost" id="csv" type="button">Esporta CSV</button></div>
+<div id="pasteBox" hidden><textarea id="pasteTxt" aria-label="Testo del backup" placeholder="Incolla qui il testo del backup"></textarea><div class="row"><button class="btn" id="pasteGo" type="button">Importa testo</button></div></div>
 <p class="hint" id="csvmsg" style="margin-top:12px"></p>
 </div></section>
 <div class="savebar" id="savebar" hidden><span id="savemsg"></span></div>
@@ -164,11 +165,14 @@ o+='\nannata;litri_totali;giorni_totali;L_capo_annata;L_capo_d_media_mesi;L_capo
 S.annate.forEach(a=>{const r=calc(a);o+=[a.id,n(r.L),n(r.G),n(r.T6),n(r.t5),n(r.t5w)].join(';')+'\n'});return o}
 $('csv').onclick=async()=>{if(await giveFile('registro-latte-'+stamp()+'.csv','\ufeff'+csv(),'text/csv'))$('csvmsg').textContent='CSV pronto (si apre in Excel o Fogli).'};
 $('exp').onclick=async()=>{if(await giveFile('backup-registro-latte-'+stamp()+'.json',JSON.stringify({app:'registro-latte',v:1,...S}),'application/json'))$('csvmsg').textContent='Backup creato. Conservalo in un posto sicuro.'};
-$('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.annate))throw 0;let n=0;
+function importData(txt){try{const d=JSON.parse(String(txt).trim().replace(/^```(json)?|```$/g,''));if(!d||!Array.isArray(d.annate))throw 0;let n=0;
 d.annate.forEach(a=>{if(!a||typeof a.id!=='string'||!/^\d{4}\/\d{2}$/.test(a.id)||!a.mesi)return;const mesi={};MESI.forEach(m=>{const x=a.mesi[m]||{},k=v=>typeof v==='number'&&isFinite(v)?v:null;mesi[m]={l:k(x.l),g:k(x.g),c:k(x.c)}});
 const clean={id:a.id,mesi,alim:Array.isArray(a.alim)?a.alim.map(f=>({n:String(f&&f.n||''),q:typeof(f&&f.q)==='number'?f.q:null,p:String(f&&f.p||'')})):[],costo:typeof a.costo==='number'?a.costo:null};
 const i=S.annate.findIndex(x=>x.id===a.id);if(i>=0)S.annate[i]=clean;else S.annate.push(clean);n++});
-if(!n)throw 0;S.sel=d.sel&&S.annate.some(x=>x.id===d.sel)?d.sel:S.annate[S.annate.length-1].id;render();save();$('csvmsg').textContent='Importate '+n+' annate.'}catch(err){$('csvmsg').textContent='Questo file non è un backup valido del registro.'}});
+if(!n)throw 0;S.sel=d.sel&&S.annate.some(x=>x.id===d.sel)?d.sel:S.annate[S.annate.length-1].id;render();save();$('csvmsg').textContent='Importate '+n+' annate.';return true}catch(err){$('csvmsg').textContent='Questo non è un backup valido del registro.';return false}}
+$('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importData(await f.text())});
+$('pasteBtn').onclick=()=>{$('pasteBox').hidden=false;$('pasteTxt').focus()};
+$('pasteGo').onclick=()=>{if(importData($('pasteTxt').value)){$('pasteTxt').value='';$('pasteBox').hidden=true;window.scrollTo({top:0})}};
 render();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
