@@ -65,13 +65,36 @@ textarea{width:100%;min-height:140px;font:13px ui-monospace,monospace;margin-top
 .dsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px 20px;padding:14px 0;margin:8px 0 6px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .dsum span{display:block;font-size:13px;color:var(--mut)}.dsum b{font:800 22px Archivo,sans-serif}
 input[readonly]{background:var(--alt);border-style:dashed}
+.qcard{background:var(--bg);border:2px solid var(--g);border-radius:14px;padding:16px;margin:14px 0 18px}
+.qhead{display:flex;align-items:center;gap:8px}.qhead .qd{flex:1;text-align:center}
+.qd b{display:block;font:800 22px Archivo,sans-serif;line-height:1.15}.qd span{font-size:13px;color:var(--mut)}
+.qnav{width:44px;height:44px;border-radius:22px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font-size:20px;cursor:pointer;flex:none}
+.qin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.qin input{font-size:20px;text-align:center;min-height:52px}
+.qres{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;margin-top:12px;font-variant-numeric:tabular-nums}.qres b{font:800 20px Archivo,sans-serif}
+.qst{font-weight:600}.qst.ok{color:var(--g)}.qst.miss{color:var(--acc)}:root[data-theme=dark] .qst.ok{color:#5fd39a}
+.qtodo{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+.qtodo .seg button{min-height:36px;font-size:14px}
+.qcard .btn{margin-top:12px}
+details>summary{font:700 18px Archivo,sans-serif;min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;border-top:1px solid var(--line);padding-top:6px}
+details>summary::-webkit-details-marker{display:none}details>summary::before{content:'▸';transition:transform .15s}details[open]>summary::before{transform:rotate(90deg)}
+.dtab tr.today td{background:color-mix(in srgb,var(--g) 16%,transparent)!important}
 .foot{font-size:13px;color:var(--mut);margin-top:14px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mrow{grid-template-columns:repeat(3,minmax(0,1fr))}.mn{grid-column:1/-1}.calc{grid-column:1/-1}.frow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.frow label:first-child{grid-column:1/-1}table{font-size:13px}th:first-child,td:first-child{min-width:120px}th,td{padding:8px 6px}}
 @media(prefers-reduced-motion:no-preference){.chart-line{transition:opacity .2s}}
 </style></head><body>
 <div id="root">
 <header class="band top"><div><h1>Registro latte</h1><p class="sub">Annate agrarie ottobre → agosto</p><div class="years" id="years" role="tablist" aria-label="Annata"></div></div></header>
-<nav class="scroll nav"><a href="#mesi">Mungitura</a><a href="#giorni">Giorno per giorno</a><a href="#confronto">Confronto annate</a><a href="#backup">Backup</a></nav>
+<nav class="scroll nav"><a href="#giorni">Oggi</a><a href="#mesi">Mesi</a><a href="#confronto">Confronto annate</a><a href="#backup">Backup</a></nav>
+<section class="band alt" id="giorni"><div>
+<h2>Giorno per giorno</h2>
+<div class="qcard" id="qcard"></div>
+<details id="dtable"><summary>Tabella del mese</summary>
+<p class="hint">Per ogni giorno: litri di mattina, litri di sera e capi munti. Totale del mese, giorni di mungitura e capi medi passano da soli nella tabella dei mesi.</p>
+<div class="seg" id="dmonth"></div>
+<div class="dsum" id="dsum"></div>
+<div id="days"></div>
+</details>
+</div></section>
 <section class="band" id="mesi"><div>
 <div class="kpis" id="kpis"></div>
 <h2>Mungitura mese per mese</h2>
@@ -80,13 +103,7 @@ input[readonly]{background:var(--alt);border-style:dashed}
 <div class="row"><button class="btn danger" id="del" type="button">Elimina annata</button></div>
 </div></section>
 
-<section class="band alt" id="giorni"><div>
-<h2>Giorno per giorno</h2>
-<p class="hint">Per ogni giorno: litri di mattina, litri di sera e capi munti. Totale del mese, giorni di mungitura e capi medi passano da soli nella tabella dei mesi.</p>
-<div class="seg" id="dmonth"></div>
-<div class="dsum" id="dsum"></div>
-<div id="days"></div>
-</div></section>
+
 <section class="band" id="confronto"><div>
 <h2>Confronto annate</h2>
 <div class="seg" id="metric"></div>
@@ -137,13 +154,13 @@ const varHtml=v=>v==null?'–':`<span class="${v<0?'dn':'up'}">${v>0?'+':''}${fm
 function sortA(){S.annate.sort((x,y)=>x.id.localeCompare(y.id))}
 function render(){sortA();const a=cur();if(a)S.sel=a.id;
 $('years').innerHTML=S.annate.map(x=>`<button type="button" role="tab" data-y="${esc(x.id)}" aria-selected="${x.id===S.sel}">${esc(x.id)}</button>`).join('')+'<button type="button" class="new" id="newY">+ Nuova annata</button>';
-if(!a){$('months').innerHTML='<p class="hint" style="font-size:16px">Nessuna annata ancora. Importa il backup con i dati (sezione Backup, in fondo) oppure tocca «+ Nuova annata».</p>';$('del').hidden=true;update();return}$('del').hidden=false;
+if(!a){$('months').innerHTML='<p class="hint" style="font-size:16px">Nessuna annata ancora. Importa il backup con i dati (sezione Backup, in fondo) oppure tocca «+ Nuova annata».</p>';$('del').hidden=true;renderQ();update();return}$('del').hidden=false;
 $('months').innerHTML=MESI.map(m=>{const d=eff(a,m);return `<div class="mrow" data-m="${m}"><div class="mn">${m}</div>
 <label><span>Litri</span><input inputmode="decimal" autocomplete="off" data-f="l" value="${esc(inv(d.l))}"></label>
 <label><span>Giorni</span><input inputmode="numeric" autocomplete="off" data-f="g" value="${esc(inv(d.g))}"></label>
 <label><span>Capi munti</span><input inputmode="decimal" autocomplete="off" data-f="c" value="${esc(inv(d.c))}"></label>
 <div class="calc" id="calc-${m}"></div></div>`}).join('');
-$('del').textContent='Elimina annata '+a.id;delArm=0;renderDays();update()}
+$('del').textContent='Elimina annata '+a.id;delArm=0;renderDays();renderQ();update()}
 function syncMonths(a){for(const m of MESI){const row=document.querySelector(`.mrow[data-m="${m}"]`);if(!row)continue;const d=eff(a,m);
 const LB={l:'Litri',g:'Giorni',c:'Capi munti'};for(const f of ['l','g','c']){const i=row.querySelector(`[data-f=${f}]`),lb=i.previousElementSibling,au=f==='c'?d.autoC:d.autoL;if(au){i.readOnly=true;if(document.activeElement!==i)i.value=inv(d[f]);lb.textContent=LB[f]+' · auto'}else if(i.readOnly){i.readOnly=false;i.value=inv((a.mesi[m]||{})[f]);lb.textContent=LB[f]}}}}
 function renderDays(){const a=cur();if(!a){$('dmonth').innerHTML='';$('days').innerHTML='';$('dsum').innerHTML='';return}
@@ -152,7 +169,7 @@ $('dmonth').innerHTML=MESI.map(m=>`<button type="button" data-m="${m}" aria-pres
 const N=giorniMax(a,dm),y=yOf(a,dm),mi=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'].indexOf(dm),D=(a.giorni&&a.giorni[dm])||{};
 let h='<table class="dtab"><colgroup><col class="c0"><col><col><col><col class="c4"><col class="c5"></colgroup><thead><tr><th>Gg</th><th>Mattina</th><th>Sera</th><th>Capi</th><th>Tot. L</th><th>L/capo</th></tr></thead><tbody>';
 for(let k=1;k<=N;k++){const v=D[k]||[],dw=new Date(y,mi,k).getDay(),r=dayCalc(v);
-h+=`<tr data-d="${k}" class="${dw===0?'we':''}"><td class="dnum">${k}<small>${WD[dw]}</small></td>${[0,1,2].map(j=>`<td><input inputmode="decimal" autocomplete="off" data-t="${j}" aria-label="${['Mattina','Sera','Capi'][j]} ${k}" value="${esc(inv(v[j]))}"></td>`).join('')}<td class="dt" id="dt-${k}">${r.t}</td><td class="dl" id="dl-${k}">${r.pc}</td></tr>`}
+h+=`<tr data-d="${k}" class="${dw===0?'we':''}${isToday(new Date(y,mi,k))?' today':''}"><td class="dnum">${k}<small>${WD[dw]}</small></td>${[0,1,2].map(j=>`<td><input inputmode="decimal" autocomplete="off" data-t="${j}" aria-label="${['Mattina','Sera','Capi'][j]} ${k}" value="${esc(inv(v[j]))}"></td>`).join('')}<td class="dt" id="dt-${k}">${r.t}</td><td class="dl" id="dl-${k}">${r.pc}</td></tr>`}
 h+='</tbody><tfoot><tr><td></td><td id="ft-0"></td><td id="ft-1"></td><td id="ft-2"></td><td id="ft-3" class="dt"></td><td id="ft-4" class="dl"></td></tr></tfoot></table>';
 $('days').innerHTML=h;daySum()}
 function dayCalc(v){const has=v[0]!=null||v[1]!=null,tot=(v[0]||0)+(v[1]||0);return{t:has?fmt(tot,0):'',pc:has&&v[2]?fmt(tot/v[2],2):''}}
@@ -160,6 +177,24 @@ function daySum(){const a=cur();if(!a)return;const x=daily(a,dm);
 $('dsum').innerHTML=x?`<div><span>Totale ${NM[dm].toLowerCase()} ${yOf(a,dm)}</span><b>${fmt(x.l,0)} L</b></div><div><span>Giorni di mungitura</span><b>${x.g??'–'}</b></div><div><span>Media per giorno</span><b>${x.g?fmt(x.l/x.g,0)+' L':'–'}</b></div><div><span>Capi munti, media</span><b>${fmt(x.c,0)}</b></div><div><span>L/capo/d</span><b>${x.g&&x.c?fmt(x.l/x.g/x.c,2):'–'}</b></div>`:`<div><span>${NM[dm]} ${yOf(a,dm)}</span><b>Nessun dato</b></div>`;
 if($('ft-0')){$('ft-0').textContent=x?fmt(x.mt,0):'';$('ft-1').textContent=x?fmt(x.se,0):'';$('ft-2').textContent=x&&x.c!=null?'ø '+fmt(x.c,0):'';$('ft-3').textContent=x&&x.l!=null?fmt(x.l,0):'';$('ft-4').textContent=x&&x.g&&x.c?fmt(x.l/x.g/x.c,2):''}
 $('dmonth').querySelectorAll('button').forEach(b=>{const m=b.dataset.m;b.textContent=m+(daily(a,m)?' •':'')})}
+const MM=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+let qd=new Date();qd.setHours(12,0,0,0);
+function qInfo(d){const m=MM[d.getMonth()],y=d.getFullYear();if(m==='set')return{m:null};const f=['ott','nov','dic'].includes(m);const y1=f?y:y-1;return{m,id:y1+'/'+String((y1+1)%100).padStart(2,'0'),k:d.getDate()}}
+const isToday=d=>{const n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate()};
+function missing(v){const L=['mattina','sera','capi'];return [0,1,2].filter(j=>v[j]==null).map(j=>L[j])}
+function todoList(){const now=new Date();now.setHours(12,0,0,0);const out=[];for(const a of S.annate){if(!a.giorni)continue;for(const m of MESI){const D=a.giorni[m];if(!D)continue;const ks=Object.keys(D).map(Number);if(!ks.length)continue;const y=yOf(a,m),mi=MM.indexOf(m),first=Math.min(...ks),N=giorniMax(a,m);
+for(let k=first;k<=N;k++){const d=new Date(y,mi,k,12);if(d>now)break;const v=D[k]||[];if(missing(v).length)out.push(d)}}}return out.sort((x,y)=>y-x)}
+function renderQ(){const q=qInfo(qd),dt=qd.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+let h=`<div class="qhead"><button type="button" class="qnav" data-q="-1" aria-label="Giorno prima">‹</button><div class="qd"><b>${isToday(qd)?'Oggi':esc(dt.split(' ')[0])}</b><span>${esc(dt)}</span></div><button type="button" class="qnav" data-q="1" aria-label="Giorno dopo">›</button></div>`;
+const a=q.m&&S.annate.find(x=>x.id===q.id);
+if(!q.m)h+='<p class="hint" style="margin-top:12px">Settembre è fuori dall\'annata agraria (ottobre → agosto).</p>';
+else if(!a)h+=`<p class="hint" style="margin-top:12px">L'annata ${esc(q.id)} non esiste ancora.</p><button type="button" class="btn" id="qnew">Crea annata ${esc(q.id)}</button>`;
+else{const v=((a.giorni||{})[q.m]||{})[q.k]||[];h+=`<div class="qin">${['Mattina (L)','Sera (L)','Capi munti'].map((l,j)=>`<label><span>${l}</span><input inputmode="decimal" autocomplete="off" data-qi="${j}" value="${esc(inv(v[j]))}"></label>`).join('')}</div><div class="qres" id="qres"></div>`}
+h+='<div class="qtodo" id="qtodo"></div>';$('qcard').innerHTML=h;qStatus()}
+function qStatus(){const q=qInfo(qd),a=q.m&&S.annate.find(x=>x.id===q.id);
+if(a&&$('qres')){const v=((a.giorni||{})[q.m]||{})[q.k]||[],r=dayCalc(v),ms=missing(v);$('qres').innerHTML=`<span>Totale <b>${r.t||'–'}</b> L</span><span>L/capo <b>${r.pc||'–'}</b></span><span class="qst ${ms.length?'miss':'ok'}">${ms.length?'Manca: '+ms.join(', '):'✓ Giorno completo'}</span>`}
+const td=todoList().filter(d=>d.getTime()!==qd.getTime());$('qtodo').innerHTML=td.length?`Da completare (${td.length}):<div class="seg">${td.slice(0,6).map(d=>`<button type="button" data-go="${d.getTime()}">${d.getDate()} ${MM[d.getMonth()]}</button>`).join('')}</div>`:'Nessun altro giorno da completare.'}
+function setDay(a,m,k,j,val){a.giorni=a.giorni||{};const M=a.giorni[m]=a.giorni[m]||{};const v=M[k]||[null,null,null];while(v.length<3)v.push(null);v[j]=val;if(v.every(x=>x==null))delete M[k];else M[k]=v;if(!Object.keys(M).length)delete a.giorni[m];return v}
 function update(){const a=cur();
 if(a){const r=calc(a);
 $('kpis').innerHTML=`<div><b>${fmt(r.L,0)}</b><span>litri nell'annata</span></div><div><b>${fmt(r.G,0)}</b><span>giorni di mungitura</span></div><div><b>${fmt(r.t5)}</b><span>L/capo/d, media mesi (pesata ${fmt(r.t5w)})</span></div><div><b>${fmt(r.cm,0)}</b><span>capi munti, media dei mesi</span></div>`;
@@ -197,9 +232,18 @@ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.shar
 const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return true}
 const stamp=()=>new Date().toISOString().slice(0,10);
 $('years').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='newY'){const l=S.annate[S.annate.length-1];const y=l?parseInt(l.id)+1:new Date().getFullYear();const id=y+'/'+String((y+1)%100).padStart(2,'0');if(S.annate.some(a=>a.id===id))return;const mesi={};MESI.forEach(m=>mesi[m]={l:null,g:null,c:null});S.annate.push({id,mesi,alim:(l?l.alim:[{n:'Pascolo'}]).map(f=>({n:f.n,q:null,p:''})),costo:null});S.sel=id;render();mark();return}S.sel=b.dataset.y;render()});
+$('qcard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.q){qd=new Date(qd.getTime()+(+b.dataset.q)*864e5);qd.setHours(12,0,0,0);renderQ();return}
+if(b.dataset.go){qd=new Date(+b.dataset.go);renderQ();return}
+if(b.id==='qnew'){const q=qInfo(qd),mesi={};MESI.forEach(m=>mesi[m]={l:null,g:null,c:null});const l=S.annate[S.annate.length-1];S.annate.push({id:q.id,mesi,giorni:{},alim:(l&&l.alim||[]).map(f=>({n:f.n,q:null,p:''})),costo:null});S.sel=q.id;dm=q.m;render();mark()}});
+$('qcard').addEventListener('input',e=>{const i=e.target;if(!i.dataset.qi)return;const q=qInfo(qd),a=S.annate.find(x=>x.id===q.id);if(!a)return;const j=+i.dataset.qi;setDay(a,q.m,q.k,j,num(i.value));
+if(cur()===a&&dm===q.m){const ti=document.querySelector(`tr[data-d="${q.k}"] [data-t="${j}"]`);if(ti)ti.value=i.value;const v=a.giorni&&a.giorni[q.m]&&a.giorni[q.m][q.k]||[],r=dayCalc(v);const t1=$('dt-'+q.k),t2=$('dl-'+q.k);if(t1){t1.textContent=r.t;t2.textContent=r.pc}daySum()}
+qStatus();update();mark()});
+try{if(localStorage.getItem(LSK+'-tab')==='1')$('dtable').open=true}catch(e){}
+$('dtable').addEventListener('toggle',()=>{try{localStorage.setItem(LSK+'-tab',$('dtable').open?'1':'0')}catch(e){}});
 $('dmonth').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dm=b.dataset.m;renderDays()});
-$('days').addEventListener('input',e=>{const i=e.target,row=i.closest('tr[data-d]');if(!row)return;const a=cur(),k=row.dataset.d;a.giorni=a.giorni||{};const M=a.giorni[dm]=a.giorni[dm]||{};const v=M[k]||[null,null,null];while(v.length<3)v.push(null);v[+i.dataset.t]=num(i.value);
-if(v.every(x=>x==null))delete M[k];else M[k]=v;if(!Object.keys(M).length)delete a.giorni[dm];
+$('days').addEventListener('input',e=>{const i=e.target,row=i.closest('tr[data-d]');if(!row)return;const a=cur(),k=row.dataset.d;const v=setDay(a,dm,k,+i.dataset.t,num(i.value));
+const q=qInfo(qd);if(q.id===a.id&&q.m===dm&&String(q.k)===k){const qi=document.querySelector(`[data-qi="${i.dataset.t}"]`);if(qi)qi.value=i.value}qStatus();
 const r=dayCalc(v);$('dt-'+k).textContent=r.t;$('dl-'+k).textContent=r.pc;daySum();update();mark()});
 $('months').addEventListener('input',e=>{const i=e.target,row=i.closest('.mrow');if(!row)return;const a=cur(),m=row.dataset.m;a.mesi[m]=a.mesi[m]||{l:null,g:null,c:null};a.mesi[m][i.dataset.f]=num(i.value);update();mark()});
 $('del').onclick=()=>{const a=cur();if(!a)return;if(Date.now()-delArm>4000){delArm=Date.now();$('del').textContent='Tocca di nuovo per eliminare '+a.id;return}S.annate.splice(S.annate.indexOf(a),1);S.sel=(S.annate[S.annate.length-1]||{}).id;render();mark()};
