@@ -78,13 +78,28 @@ input[readonly]{background:var(--alt);border-style:dashed}
 details>summary{font:700 18px Archivo,sans-serif;min-height:48px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;border-top:1px solid var(--line);padding-top:6px}
 details>summary::-webkit-details-marker{display:none}details>summary::before{content:'▸';transition:transform .15s}details[open]>summary::before{transform:rotate(90deg)}
 .dtab tr.today td{background:color-mix(in srgb,var(--g) 16%,transparent)!important}
+.gtop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:14px 0}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600;cursor:pointer}.chk input{width:22px;height:22px;min-height:0;accent-color:var(--g)}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:2px solid var(--ink)}
+select{font:500 16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--in);color:var(--ink);max-width:100%}
+.vtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.item{border-bottom:1px solid var(--line);padding:12px 0}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:end}
+.iq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.ug{display:flex;gap:4px;margin-top:4px}.ug button{flex:1;min-height:34px;font:600 13px Inter,sans-serif;border-radius:6px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.ug button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.ical{margin-top:8px;font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}.ical b{color:var(--ink)}
+.gsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 20px;padding:14px 0;margin-top:10px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.gsum span,.herd span{display:block;font-size:13px;color:var(--mut)}.gsum b{font:800 22px Archivo,sans-serif}
+.herd{margin-top:26px}.herd h3{font:800 19px Archivo,sans-serif;margin:0 0 8px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .foot{font-size:13px;color:var(--mut);margin-top:14px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mrow{grid-template-columns:repeat(3,minmax(0,1fr))}.mn{grid-column:1/-1}.calc{grid-column:1/-1}.frow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.frow label:first-child{grid-column:1/-1}table{font-size:13px}th:first-child,td:first-child{min-width:120px}th,td{padding:8px 6px}}
 @media(prefers-reduced-motion:no-preference){.chart-line{transition:opacity .2s}}
 </style></head><body>
 <div id="root">
 <header class="band top"><div><h1>Registro latte</h1><p class="sub">Annate agrarie ottobre → agosto</p><div class="years" id="years" role="tablist" aria-label="Annata"></div></div></header>
-<nav class="scroll nav"><a href="#giorni">Oggi</a><a href="#mesi">Mesi</a><a href="#confronto">Confronto annate</a><a href="#backup">Backup</a></nav>
+<nav class="scroll nav"><a href="#giorni">Oggi</a><a href="#razione">Razione</a><a href="#mesi">Mesi</a><a href="#confronto">Confronto annate</a><a href="#backup">Backup</a></nav>
 <section class="band alt" id="giorni"><div>
 <h2>Giorno per giorno</h2>
 <div class="qcard" id="qcard"></div>
@@ -95,7 +110,14 @@ details>summary::-webkit-details-marker{display:none}details>summary::before{con
 <div id="days"></div>
 </details>
 </div></section>
-<section class="band" id="mesi"><div>
+<section class="band" id="razione"><div>
+<h2>Gruppi e razione</h2>
+<p class="hint">Un gruppo per ogni categoria di animali, con i suoi capi e la sua razione. Ogni razione vale dalla data indicata finché non ne crei una nuova.</p>
+<div class="seg" id="gsel"></div>
+<div id="gbody"></div>
+<div class="herd" id="herd"></div>
+</div></section>
+<section class="band alt" id="mesi"><div>
 <div class="kpis" id="kpis"></div>
 <h2>Mungitura mese per mese</h2>
 <p class="hint">Inserisci litri del gregge, giorni di mungitura e capi munti (media del mese). Le colonne delle tabelle 5 e 6 si calcolano da sole.</p>
@@ -154,13 +176,13 @@ const varHtml=v=>v==null?'–':`<span class="${v<0?'dn':'up'}">${v>0?'+':''}${fm
 function sortA(){S.annate.sort((x,y)=>x.id.localeCompare(y.id))}
 function render(){sortA();const a=cur();if(a)S.sel=a.id;
 $('years').innerHTML=S.annate.map(x=>`<button type="button" role="tab" data-y="${esc(x.id)}" aria-selected="${x.id===S.sel}">${esc(x.id)}</button>`).join('')+'<button type="button" class="new" id="newY">+ Nuova annata</button>';
-if(!a){$('months').innerHTML='<p class="hint" style="font-size:16px">Nessuna annata ancora. Importa il backup con i dati (sezione Backup, in fondo) oppure tocca «+ Nuova annata».</p>';$('del').hidden=true;renderQ();update();return}$('del').hidden=false;
+if(!a){$('months').innerHTML='<p class="hint" style="font-size:16px">Nessuna annata ancora. Importa il backup con i dati (sezione Backup, in fondo) oppure tocca «+ Nuova annata».</p>';$('del').hidden=true;renderQ();renderG();update();return}$('del').hidden=false;
 $('months').innerHTML=MESI.map(m=>{const d=eff(a,m);return `<div class="mrow" data-m="${m}"><div class="mn">${m}</div>
 <label><span>Litri</span><input inputmode="decimal" autocomplete="off" data-f="l" value="${esc(inv(d.l))}"></label>
 <label><span>Giorni</span><input inputmode="numeric" autocomplete="off" data-f="g" value="${esc(inv(d.g))}"></label>
 <label><span>Capi munti</span><input inputmode="decimal" autocomplete="off" data-f="c" value="${esc(inv(d.c))}"></label>
 <div class="calc" id="calc-${m}"></div></div>`}).join('');
-$('del').textContent='Elimina annata '+a.id;delArm=0;renderDays();renderQ();update()}
+$('del').textContent='Elimina annata '+a.id;delArm=0;renderDays();renderQ();renderG();update()}
 function syncMonths(a){for(const m of MESI){const row=document.querySelector(`.mrow[data-m="${m}"]`);if(!row)continue;const d=eff(a,m);
 const LB={l:'Litri',g:'Giorni',c:'Capi munti'};for(const f of ['l','g','c']){const i=row.querySelector(`[data-f=${f}]`),lb=i.previousElementSibling,au=f==='c'?d.autoC:d.autoL;if(au){i.readOnly=true;if(document.activeElement!==i)i.value=inv(d[f]);lb.textContent=LB[f]+' · auto'}else if(i.readOnly){i.readOnly=false;i.value=inv((a.mesi[m]||{})[f]);lb.textContent=LB[f]}}}}
 function renderDays(){const a=cur();if(!a){$('dmonth').innerHTML='';$('days').innerHTML='';$('dsum').innerHTML='';return}
@@ -195,6 +217,49 @@ function qStatus(){const q=qInfo(qd),a=q.m&&S.annate.find(x=>x.id===q.id);
 if(a&&$('qres')){const v=((a.giorni||{})[q.m]||{})[q.k]||[],r=dayCalc(v),ms=missing(v);$('qres').innerHTML=`<span>Totale <b>${r.t||'–'}</b> L</span><span>L/capo <b>${r.pc||'–'}</b></span><span class="qst ${ms.length?'miss':'ok'}">${ms.length?'Manca: '+ms.join(', '):'✓ Giorno completo'}</span>`}
 const td=todoList().filter(d=>d.getTime()!==qd.getTime());$('qtodo').innerHTML=td.length?`Da completare (${td.length}):<div class="seg">${td.slice(0,6).map(d=>`<button type="button" data-go="${d.getTime()}">${d.getDate()} ${MM[d.getMonth()]}</button>`).join('')}</div>`:'Nessun altro giorno da completare.'}
 function setDay(a,m,k,j,val){a.giorni=a.giorni||{};const M=a.giorni[m]=a.giorni[m]||{};const v=M[k]||[null,null,null];while(v.length<3)v.push(null);v[j]=val;if(v.every(x=>x==null))delete M[k];else M[k]=v;if(!Object.keys(M).length)delete a.giorni[m];return v}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayIso=()=>iso(new Date());
+const dIt=s=>{const [y,m,d]=String(s).split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('it-IT',{day:'numeric',month:'short',year:'numeric'}):'–'};
+if(!Array.isArray(S.gruppi))S.gruppi=[];
+let gSel=null,vObj=null,gAdd=false,gDel=0,vDel=0;
+const PRE=[['Pecore in lattazione',true],['Pecore asciutte',false],['Agnelle da rimonta',false],['Arieti',false],['Agnelli',false]];
+const pk=it=>it.p==null?null:(it.u==='q'?it.p/100:it.p);
+function itCalc(it,capi){const kc=it.m==='capo'?it.q:(it.q!=null&&capi?it.q/capi:null),kt=it.m==='tot'?it.q:(it.q!=null&&capi!=null?it.q*capi:null),p=pk(it),c=kt!=null&&p!=null?kt*p:null;return{kc,kt,c}}
+function rzCalc(v){if(!v)return null;let c=0,any=false;for(const it of v.it){const x=itCalc(it,v.capi);if(x.c!=null){c+=x.c;any=true}}return{c:any?c:null,cc:any&&v.capi?c/v.capi:null}}
+const sortV=g=>g.rz.sort((x,y)=>x.dal<y.dal?-1:x.dal>y.dal?1:0);
+function verAt(g,ds){let r=null;for(const v of g.rz)if(v.dal&&v.dal<=ds)r=v;return r}
+function latCost(ds){let c=0,k=0,any=false;for(const g of S.gruppi){if(!g.lat)continue;const v=verAt(g,ds),x=rzCalc(v);if(x&&x.c!=null){c+=x.c;k+=v.capi||0;any=true}}return any?{c,k}:null}
+function herdCost(ds){let c=0,k=0,any=false;for(const g of S.gruppi){const v=verAt(g,ds),x=rzCalc(v);if(v)k+=v.capi||0;if(x&&x.c!=null){c+=x.c;any=true}}return{c:any?c:null,k}}
+function litriOn(ds){const d=new Date(ds+'T12:00'),q=qInfo(d);if(!q.m)return null;const a=S.annate.find(x=>x.id===q.id);const v=a&&a.giorni&&a.giorni[q.m]&&a.giorni[q.m][q.k];return v&&(v[0]!=null||v[1]!=null)?(v[0]||0)+(v[1]||0):null}
+function litriRecenti(ds){const d=new Date(ds+'T12:00');let s=0,n=0;for(let i=0;i<40&&n<7;i++){const l=litriOn(iso(new Date(d.getTime()-i*864e5)));if(l!=null){s+=l;n++}}return n?{l:s/n,n}:null}
+function annCost(a,r){let c=0,k=0,l=0,any=false;if(a.giorni)for(const m of MESI){const D=a.giorni[m];if(!D)continue;const y=yOf(a,m),mi=MM.indexOf(m);for(const kk in D){const v=D[kk];if(v[0]==null&&v[1]==null)continue;const lc=latCost(iso(new Date(y,mi,+kk)));if(!lc)continue;c+=lc.c;k+=lc.k;l+=(v[0]||0)+(v[1]||0);any=true}}
+if(any)return{cc:k?c/k:null,cpl:l?c/l:null};return{cc:a.costo??null,cpl:a.costo!=null&&r.t5w?a.costo/r.t5w:null}}
+function newGroup(n,lat){const g={id:'g'+Date.now().toString(36),n,lat,rz:[{dal:todayIso(),capi:null,it:lat?[{n:'Fieno',m:'tot',q:null,p:null,u:'q'},{n:'Concentrato',m:'capo',q:null,p:null,u:'q'}]:[{n:'Fieno',m:'tot',q:null,p:null,u:'q'}]}]};S.gruppi.push(g);gSel=g.id;vObj=null;gAdd=false;renderG();mark()}
+function curG(){return S.gruppi.find(g=>g.id===gSel)||S.gruppi[0]||null}
+function renderG(){const g=curG();if(g)gSel=g.id;
+$('gsel').innerHTML=S.gruppi.map(x=>`<button type="button" data-g="${esc(x.id)}" aria-pressed="${x.id===gSel&&!gAdd}">${esc(x.n||'Gruppo')}</button>`).join('')+`<button type="button" data-g="+" aria-pressed="${gAdd}">+ Gruppo</button>`;
+if(gAdd||!g){$('gbody').innerHTML=`<p class="hint" style="margin-top:12px">${g?'Scegli la categoria del nuovo gruppo:':'Nessun gruppo ancora. Scegli la categoria del primo gruppo:'}</p><div class="presets">${PRE.map(([n,l],i)=>`<button type="button" class="btn ghost" data-pre="${i}">${esc(n)}</button>`).join('')}<button type="button" class="btn ghost" data-pre="x">Altro…</button></div>`;renderHerd();return}
+if(!vObj||!g.rz.includes(vObj))vObj=verAt(g,todayIso())||g.rz[g.rz.length-1];const v=vObj;
+const lastC=(()=>{const n=new Date();for(let i=0;i<40;i++){const d=new Date(n.getTime()-i*864e5),q=qInfo(d),a=q.m&&S.annate.find(x=>x.id===q.id),z=a&&a.giorni&&a.giorni[q.m]&&a.giorni[q.m][q.k];if(z&&z[2]!=null)return z[2]}return null})();
+const act=verAt(g,todayIso());
+$('gbody').innerHTML=`<div class="gtop"><label><span>Nome del gruppo</span><input id="gname" autocomplete="off" value="${esc(g.n)}"></label><label class="chk"><input type="checkbox" id="glat" ${g.lat?'checked':''}>In mungitura</label></div>
+<div class="vbar"><b>Razione</b><select id="vsel" aria-label="Razione">${g.rz.map((x,i)=>`<option value="${i}" ${x===v?'selected':''}>dal ${esc(dIt(x.dal))}${x===act?' · in vigore':''}</option>`).join('')}</select><button type="button" class="btn ghost" id="vnew">+ Nuova razione</button></div>
+<div class="vtop"><label><span>Valida dal</span><input type="date" id="vdal" value="${esc(v.dal||'')}"></label><label><span>Capi nel gruppo</span><input id="vcapi" inputmode="numeric" autocomplete="off" placeholder="${g.lat&&lastC!=null?'ultimo dato: '+esc(inv(lastC)):''}" value="${esc(inv(v.capi))}"></label></div>
+<div id="items">${v.it.map((it,i)=>`<div class="item" data-i="${i}"><div class="irow"><label><span>Alimento</span><input data-k="n" autocomplete="off" value="${esc(it.n)}"></label><button type="button" class="x" data-rm="${i}" aria-label="Rimuovi ${esc(it.n)}">×</button></div>
+<div class="iq"><div><label><span>Quantità</span><input data-k="q" inputmode="decimal" autocomplete="off" value="${esc(inv(it.q))}"></label><div class="ug"><button type="button" data-m="tot" aria-pressed="${it.m==='tot'}">kg totali/d</button><button type="button" data-m="capo" aria-pressed="${it.m==='capo'}">kg/capo/d</button></div></div>
+<div><label><span>Prezzo</span><input data-k="p" inputmode="decimal" autocomplete="off" value="${esc(inv(it.p))}"></label><div class="ug"><button type="button" data-u="q" aria-pressed="${it.u==='q'}">€/q</button><button type="button" data-u="kg" aria-pressed="${it.u==='kg'}">€/kg</button></div></div></div>
+<div class="ical" id="ic-${i}"></div></div>`).join('')}</div>
+<div class="row"><button type="button" class="btn ghost" id="itadd">+ Alimento</button></div>
+<div class="gsum" id="gsum"></div>
+<div class="row"><button type="button" class="btn danger" id="vdel" ${g.rz.length<2?'hidden':''}>Elimina questa razione</button><button type="button" class="btn danger" id="gdel">Elimina gruppo</button></div>`;
+gUpd()}
+function gUpd(){const g=curG(),v=vObj;if(!g||!v||!$('gsum'))return;v.it.forEach((it,i)=>{const x=itCalc(it,v.capi),el=$('ic-'+i);if(el)el.innerHTML=`<b>${fmt(x.kc,2)}</b> kg/capo · <b>${fmt(x.kt,0)}</b> kg/d · <b>${fmt(x.c,2)}</b> €/d`});
+const r=rzCalc(v),lr=g.lat?litriRecenti(v.dal&&v.dal>todayIso()?v.dal:todayIso()):null,lc=g.lat?latCost(todayIso()):null;
+$('gsum').innerHTML=`<div><span>Costo del gruppo</span><b>${fmt(r&&r.c,2)} €/d</b></div><div><span>Costo per capo</span><b>${fmt(r&&r.cc,3)} €/d</b></div>`+(g.lat?`<div><span>Costo per litro${lr?' (media '+fmt(lr.l,0)+' L/d)':''}</span><b>${r&&r.c!=null&&lr?fmt(r.c/lr.l,3)+' €/L':'–'}</b></div>`:'');renderHerd()}
+function renderHerd(){const ds=todayIso(),h=herdCost(ds),lc=latCost(ds),lr=litriRecenti(ds);if(!S.gruppi.length){$('herd').innerHTML='';return}
+$('herd').innerHTML=`<h3>Tutto il gregge, oggi</h3><div class="scroll"><table><thead><tr><th>Gruppo</th><th>Capi</th><th>€/d</th><th>€/capo/d</th></tr></thead><tbody>${S.gruppi.map(g=>{const v=verAt(g,ds),x=rzCalc(v);return `<tr><td>${esc(g.n)}${g.lat?' <small style="color:var(--g)">· in mungitura</small>':''}</td><td>${v?fmt(v.capi,0):'–'}</td><td>${fmt(x&&x.c,2)}</td><td>${fmt(x&&x.cc,3)}</td></tr>`}).join('')}</tbody><tfoot><tr><td><b>Totale</b></td><td><b>${fmt(h.k,0)}</b></td><td><b>${fmt(h.c,2)}</b></td><td></td></tr></tfoot></table></div>
+<div class="gsum"><div><span>Costo per litro, gruppi in mungitura</span><b>${lc&&lr?fmt(lc.c/lr.l,3)+' €/L':'–'}</b></div><div><span>Costo per litro, tutto il gregge</span><b>${h.c!=null&&lr?fmt(h.c/lr.l,3)+' €/L':'–'}</b></div><div><span>Latte, media ultimi giorni</span><b>${lr?fmt(lr.l,0)+' L/d':'–'}</b></div></div>
+<p class="foot">Per il costo per litro uso la media del latte degli ultimi ${lr?lr.n:7} giorni con dati. Se nessuna razione è in vigore oggi, il gruppo resta vuoto.</p>`}
 function update(){const a=cur();
 if(a){const r=calc(a);
 $('kpis').innerHTML=`<div><b>${fmt(r.L,0)}</b><span>litri nell'annata</span></div><div><b>${fmt(r.G,0)}</b><span>giorni di mungitura</span></div><div><b>${fmt(r.t5)}</b><span>L/capo/d, media mesi (pesata ${fmt(r.t5w)})</span></div><div><b>${fmt(r.cm,0)}</b><span>capi munti, media dei mesi</span></div>`;
@@ -204,7 +269,7 @@ const gi=document.querySelector(`.mrow[data-m="${m}"] [data-f=g]`),gv=eff(a,m).g
 $('tot').innerHTML=`<div><span>Totale litri (Tab. 3)</span><b>${fmt(r.L,0)}</b></div><div><span>Totale giorni (Tab. 4)</span><b>${fmt(r.G,0)}</b></div><div><span>L/capo nell'annata (Tab. 6)</span><b>${fmt(r.T6)}</b></div><div><span>L/capo/d media mesi (Tab. 5)</span><b>${fmt(r.t5)}</b></div><div><span>L/capo/d pesata sui giorni</span><b>${fmt(r.t5w)}</b></div>`;}else{$('kpis').innerHTML='';$('tot').innerHTML=''}
 renderCmp();draw()}
 function renderCmp(){const A=S.annate,R=A.map(calc);
-const rows=[['Latte totale (L)',(a,r)=>fmt(r.L,0)],['Giorni di mungitura',(a,r)=>fmt(r.G,0)],['Capi munti, media dei mesi',(a,r)=>fmt(r.cm,0)],['Latte per capo nell\'annata (L)',(a,r)=>fmt(r.T6)],['L/capo/d, media dei mesi',(a,r)=>fmt(r.t5)],['L/capo/d, pesata sui giorni',(a,r)=>fmt(r.t5w)],['Latte del gregge per giorno di mungitura (L)',(a,r)=>fmt(r.lgd,0)],['Mese di picco',(a,r)=>r.peak?r.peak+' ('+fmt(eff(a,r.peak).l,0)+' L)':'–']];
+const rows=[['Latte totale (L)',(a,r)=>fmt(r.L,0)],['Giorni di mungitura',(a,r)=>fmt(r.G,0)],['Capi munti, media dei mesi',(a,r)=>fmt(r.cm,0)],['Latte per capo nell\'annata (L)',(a,r)=>fmt(r.T6)],['L/capo/d, media dei mesi',(a,r)=>fmt(r.t5)],['L/capo/d, pesata sui giorni',(a,r)=>fmt(r.t5w)],['Latte del gregge per giorno di mungitura (L)',(a,r)=>fmt(r.lgd,0)],['Mese di picco',(a,r)=>r.peak?r.peak+' ('+fmt(eff(a,r.peak).l,0)+' L)':'–'],['Costo alimentare in mungitura (€/d capo)',(a,r)=>fmt(annCost(a,r).cc,2)],['Costo alimentare per litro (€/L)',(a,r)=>fmt(annCost(a,r).cpl,3)]];
 $('cmp').innerHTML=`<thead><tr><th>Indicatore</th>${A.map(a=>`<th class="${a.id===S.sel?'selc':''}">${esc(a.id)}</th>`).join('')}</tr></thead><tbody>${rows.map(([t,f])=>`<tr><td>${esc(t)}</td>${A.map((a,i)=>`<td class="${a.id===S.sel?'selc':''}">${f(a,R[i])}</td>`).join('')}</tr>`).join('')}</tbody>`}
 const METRICS={l:['Litri nel mese',0],t6:['L/capo nel mese',1],t5:['L/capo/d',2],lgd:['L/d gregge',0]};
 $('metric').innerHTML=Object.entries(METRICS).map(([k,[t]])=>`<button type="button" data-k="${k}" aria-pressed="${k===metric}">${t}</button>`).join('');
@@ -241,6 +306,24 @@ if(cur()===a&&dm===q.m){const ti=document.querySelector(`tr[data-d="${q.k}"] [da
 qStatus();update();mark()});
 try{if(localStorage.getItem(LSK+'-tab')==='1')$('dtable').open=true}catch(e){}
 $('dtable').addEventListener('toggle',()=>{try{localStorage.setItem(LSK+'-tab',$('dtable').open?'1':'0')}catch(e){}});
+$('gsel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.g==='+'){gAdd=true}else{gSel=b.dataset.g;gAdd=false;vObj=null}gDel=vDel=0;renderG()});
+$('gbody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=curG();
+if(b.dataset.pre!=null){if(b.dataset.pre==='x')newGroup('Nuovo gruppo',false);else{const[n,l]=PRE[+b.dataset.pre];newGroup(n,l)}return}
+if(!g)return;const v=vObj;
+if(b.id==='vnew'){const nv={dal:todayIso(),capi:v?v.capi:null,it:(v?v.it:[]).map(x=>({...x}))};if(g.rz.some(x=>x.dal===nv.dal)){const d=new Date();d.setDate(d.getDate()+1);nv.dal=iso(d)}g.rz.push(nv);sortV(g);vObj=nv;renderG();mark();$('vdal').focus();return}
+if(b.id==='itadd'){v.it.push({n:'',m:'capo',q:null,p:null,u:'q'});renderG();const ins=document.querySelectorAll('#items [data-k=n]');ins[ins.length-1].focus();mark();return}
+if(b.dataset.rm!=null){v.it.splice(+b.dataset.rm,1);renderG();mark();return}
+const item=b.closest('.item');if(item&&(b.dataset.m||b.dataset.u)){const it=v.it[+item.dataset.i];if(b.dataset.m)it.m=b.dataset.m;else it.u=b.dataset.u;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));gUpd();mark();return}
+if(b.id==='vdel'){if(Date.now()-vDel>4000){vDel=Date.now();b.textContent='Tocca di nuovo per eliminare';return}g.rz.splice(g.rz.indexOf(v),1);vObj=null;renderG();mark();return}
+if(b.id==='gdel'){if(Date.now()-gDel>4000){gDel=Date.now();b.textContent='Tocca di nuovo per eliminare '+g.n;return}S.gruppi.splice(S.gruppi.indexOf(g),1);gSel=null;vObj=null;renderG();mark()}});
+$('gbody').addEventListener('input',e=>{const i=e.target,g=curG(),v=vObj;if(!g||!v)return;
+if(i.id==='gname'){g.n=i.value;const c=$('gsel').querySelector(`[data-g="${CSS.escape(g.id)}"]`);if(c)c.textContent=i.value||'Gruppo';renderHerd();mark();return}
+if(i.id==='vcapi'){v.capi=num(i.value);gUpd();mark();return}
+const item=i.closest('.item');if(item&&i.dataset.k){const it=v.it[+item.dataset.i];it[i.dataset.k]=i.dataset.k==='n'?i.value:num(i.value);gUpd();mark()}});
+$('gbody').addEventListener('change',e=>{const i=e.target,g=curG();if(!g)return;
+if(i.id==='glat'){g.lat=i.checked;renderG();mark()}
+else if(i.id==='vsel'){vObj=g.rz[+i.value];renderG()}
+else if(i.id==='vdal'&&vObj){if(!i.value)return;vObj.dal=i.value;sortV(g);renderG();mark()}});
 $('dmonth').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dm=b.dataset.m;renderDays()});
 $('days').addEventListener('input',e=>{const i=e.target,row=i.closest('tr[data-d]');if(!row)return;const a=cur(),k=row.dataset.d;const v=setDay(a,dm,k,+i.dataset.t,num(i.value));
 const q=qInfo(qd);if(q.id===a.id&&q.m===dm&&String(q.k)===k){const qi=document.querySelector(`[data-qi="${i.dataset.t}"]`);if(qi)qi.value=i.value}qStatus();
@@ -251,7 +334,8 @@ $('metric').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function csv(){const n=x=>x==null||!isFinite(x)?'':String(Math.round(x*1000)/1000).replace('.',',');let o='annata;mese;litri;giorni;capi_munti;L_capo_mese;L_capo_d;L_d_gregge\n';
 S.annate.forEach(a=>{const r=calc(a);MESI.forEach(m=>{const d=eff(a,m),x=r.rows[m];if(d.l==null&&d.g==null&&d.c==null)return;o+=[a.id,m,n(d.l),n(d.g),n(d.c),n(x.t6),n(x.t5),n(x.lgd)].join(';')+'\n'})});
 o+='\nannata;litri_totali;giorni_totali;L_capo_annata;L_capo_d_media_mesi;L_capo_d_pesata\n';
-S.annate.forEach(a=>{const r=calc(a);o+=[a.id,n(r.L),n(r.G),n(r.T6),n(r.t5),n(r.t5w)].join(';')+'\n'});return o}
+S.annate.forEach(a=>{const r=calc(a);o+=[a.id,n(r.L),n(r.G),n(r.T6),n(r.t5),n(r.t5w)].join(';')+'\n'});
+if(S.gruppi.length){o+='\ngruppo;in_mungitura;valida_dal;capi;alimento;quantita;unita_quantita;prezzo;unita_prezzo;kg_capo_d;kg_tot_d;euro_d\n';S.gruppi.forEach(g=>g.rz.forEach(v=>v.it.forEach(it=>{const x=itCalc(it,v.capi);o+=[g.n,g.lat?'si':'no',v.dal,n(v.capi),it.n,n(it.q),it.m==='tot'?'kg totali/d':'kg/capo/d',n(it.p),it.u==='q'?'euro/q':'euro/kg',n(x.kc),n(x.kt),n(x.c)].map(s=>String(s??'').replace(/;/g,',')).join(';')+'\n'})))}return o}
 $('csv').onclick=async()=>{if(await giveFile('registro-latte-'+stamp()+'.csv','\ufeff'+csv(),'text/csv'))$('csvmsg').textContent='CSV pronto (si apre in Excel o Fogli).'};
 $('exp').onclick=async()=>{if(await giveFile('backup-registro-latte-'+stamp()+'.json',JSON.stringify({app:'registro-latte',v:1,...S}),'application/json'))$('csvmsg').textContent='Backup creato. Conservalo in un posto sicuro.'};
 function importData(txt){try{const d=JSON.parse(String(txt).trim().replace(/^```(json)?|```$/g,''));if(!d||!Array.isArray(d.annate))throw 0;let n=0;
@@ -259,7 +343,8 @@ d.annate.forEach(a=>{if(!a||typeof a.id!=='string'||!/^\d{4}\/\d{2}$/.test(a.id)
 const giorni={};if(a.giorni&&typeof a.giorni==='object')MESI.forEach(m=>{const G=a.giorni[m];if(!G||typeof G!=='object')return;const o={};for(const k in G){const dd=parseInt(k),v=G[k];if(!(dd>=1&&dd<=31)||!Array.isArray(v))continue;const z=[0,1,2].map(j=>typeof v[j]==='number'&&isFinite(v[j])?v[j]:null);if(z.some(x=>x!=null))o[dd]=z}if(Object.keys(o).length)giorni[m]=o});
 const clean={id:a.id,mesi,giorni,alim:Array.isArray(a.alim)?a.alim.map(f=>({n:String(f&&f.n||''),q:typeof(f&&f.q)==='number'?f.q:null,p:String(f&&f.p||'')})):[],costo:typeof a.costo==='number'?a.costo:null};
 const i=S.annate.findIndex(x=>x.id===a.id);if(i>=0)S.annate[i]=clean;else S.annate.push(clean);n++});
-if(!n)throw 0;S.sel=d.sel&&S.annate.some(x=>x.id===d.sel)?d.sel:S.annate[S.annate.length-1].id;render();save();$('csvmsg').textContent=n===1?'Importata 1 annata.':'Importate '+n+' annate.';return true}catch(err){$('csvmsg').textContent='Questo non è un backup valido del registro.';return false}}
+let ng=0;if(Array.isArray(d.gruppi)){const N=x=>typeof x==='number'&&isFinite(x)?x:null;d.gruppi.forEach(g=>{if(!g||typeof g.id!=='string'||!Array.isArray(g.rz))return;const cg={id:g.id.slice(0,40),n:String(g.n||'Gruppo').slice(0,80),lat:!!g.lat,rz:g.rz.filter(v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v.dal)).map(v=>({dal:v.dal,capi:N(v.capi),it:(Array.isArray(v.it)?v.it:[]).map(it=>({n:String(it&&it.n||'').slice(0,80),m:it&&it.m==='tot'?'tot':'capo',q:N(it&&it.q),p:N(it&&it.p),u:it&&it.u==='kg'?'kg':'q'}))}))};if(!cg.rz.length)return;sortV(cg);const i=S.gruppi.findIndex(x=>x.id===cg.id);if(i>=0)S.gruppi[i]=cg;else S.gruppi.push(cg);ng++})}
+if(!n&&!ng)throw 0;if(!S.annate.length){render();save();$('csvmsg').textContent='Importati '+ng+' gruppi.';return true}S.sel=d.sel&&S.annate.some(x=>x.id===d.sel)?d.sel:S.annate[S.annate.length-1].id;render();save();$('csvmsg').textContent=n===1?'Importata 1 annata.':'Importate '+n+' annate.';return true}catch(err){$('csvmsg').textContent='Questo non è un backup valido del registro.';return false}}
 $('imp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importData(await f.text())});
 $('pasteBtn').onclick=()=>{$('pasteBox').hidden=false;$('pasteTxt').focus()};
 $('pasteGo').onclick=()=>{if(importData($('pasteTxt').value)){$('pasteTxt').value='';$('pasteBox').hidden=true;window.scrollTo({top:0})}};
