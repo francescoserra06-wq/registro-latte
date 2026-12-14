@@ -95,7 +95,7 @@ select{font:500 16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1.5p
 .presets{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .price{margin-top:26px;padding-top:14px;border-top:2px solid var(--ink)}.price h3{font:800 19px Archivo,sans-serif;margin:0 0 4px}
 .prow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-top:8px}
-.pos{color:var(--g)}.neg{color:var(--acc)}.gsum b span{display:inline;font-size:inherit}.gsum b .pos{color:var(--g)}.gsum b .neg{color:var(--acc)}:root[data-theme=dark] .pos{color:#5fd39a}
+.pos{color:var(--g)}.neg{color:var(--acc)}.gsum b span{display:inline;font-size:inherit}.gsum b .pos{color:var(--g)}.gsum b .neg{color:var(--acc)}.tot b span{display:inline;font-size:inherit}.tot b .pos{color:var(--g)}.tot b .neg{color:var(--acc)}:root[data-theme=dark] .pos{color:#5fd39a}
 .foot{font-size:13px;color:var(--mut);margin-top:14px}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mrow{grid-template-columns:repeat(3,minmax(0,1fr))}.mn{grid-column:1/-1}.calc{grid-column:1/-1}.frow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.frow label:first-child{grid-column:1/-1}table{font-size:13px}th:first-child,td:first-child{min-width:120px}th,td{padding:8px 6px}}
 @media(prefers-reduced-motion:no-preference){.chart-line{transition:opacity .2s}}
@@ -124,7 +124,7 @@ select{font:500 16px Inter,sans-serif;min-height:44px;padding:0 10px;border:1.5p
 <section class="band alt" id="mesi"><div>
 <div class="kpis" id="kpis"></div>
 <h2>Mungitura mese per mese</h2>
-<p class="hint">Inserisci litri del gregge, giorni di mungitura e capi munti (media del mese). Le colonne delle tabelle 5 e 6 si calcolano da sole.</p>
+<p class="hint">Inserisci litri del gregge, giorni di mungitura e capi munti (media del mese). Le colonne delle tabelle 5 e 6 si calcolano da sole. IOFC del mese = ricavo del latte (prezzo in vigore) − costo alimentare dei gruppi in mungitura.</p>
 <div id="months"></div><div class="tot" id="tot"></div>
 <div class="row"><button class="btn danger" id="del" type="button">Elimina annata</button></div>
 </div></section>
@@ -239,10 +239,14 @@ function litriOn(ds){const d=new Date(ds+'T12:00'),q=qInfo(d);if(!q.m)return nul
 function litriRecenti(ds){const d=new Date(ds+'T12:00');let s=0,n=0;for(let i=0;i<40&&n<7;i++){const l=litriOn(iso(new Date(d.getTime()-i*864e5)));if(l!=null){s+=l;n++}}return n?{l:s/n,n}:null}
 function annCost(a,r){let c=0,k=0,l=0,any=false;if(a.giorni)for(const m of MESI){const D=a.giorni[m];if(!D)continue;const y=yOf(a,m),mi=MM.indexOf(m);for(const kk in D){const v=D[kk];if(v[0]==null&&v[1]==null)continue;const lc=latCost(iso(new Date(y,mi,+kk)));if(!lc)continue;c+=lc.c;k+=lc.k;l+=(v[0]||0)+(v[1]||0);any=true}}
 if(any)return{cc:k?c/k:null,cpl:l?c/l:null};return{cc:a.costo??null,cpl:a.costo!=null&&r.t5w?a.costo/r.t5w:null}}
-function annIofc(a,r){let inc=0,cost=0,cap=0,L=0,any=false;
-if(a.giorni)for(const m of MESI){const D=a.giorni[m];if(!D)continue;const y=yOf(a,m),mi=MM.indexOf(m);for(const kk in D){const v=D[kk];if(v[0]==null&&v[1]==null)continue;const ds=iso(new Date(y,mi,+kk)),p=priceAt(ds),lc=latCost(ds);if(p==null||!lc)continue;const l=(v[0]||0)+(v[1]||0);inc+=l*p;cost+=lc.c;cap+=v[2]!=null?v[2]:lc.k;L+=l;any=true}}
-if(!any){if(a.costo==null)return null;let ok=false;for(const m of MESI){const d=eff(a,m);if(d.l==null||!d.g||!d.c)continue;const y=yOf(a,m),mi=MM.indexOf(m),p=priceAt(iso(new Date(y,mi,15)));if(p==null)continue;inc+=d.l*p;cap+=d.c*d.g;L+=d.l;ok=true}if(!ok)return null;cost=a.costo*cap}
-const tot=inc-cost;return{tot,cd:cap?tot/cap:null,pm:L?inc/L:null}}
+function iofcMode(a){if(a.giorni)for(const m of MESI){const D=a.giorni[m];if(!D)continue;const y=yOf(a,m),mi=MM.indexOf(m);for(const kk in D){const v=D[kk];if(v[0]==null&&v[1]==null)continue;const ds=iso(new Date(y,mi,+kk));if(priceAt(ds)!=null&&latCost(ds))return 'd'}}return a.costo!=null?'f':null}
+function monIofc(a,m,mode){let inc=0,cost=0,cap=0,L=0,nd=0;
+if(mode==='d'){const D=a.giorni&&a.giorni[m];if(!D)return null;const y=yOf(a,m),mi=MM.indexOf(m);for(const kk in D){const v=D[kk];if(v[0]==null&&v[1]==null)continue;const ds=iso(new Date(y,mi,+kk)),p=priceAt(ds),lc=latCost(ds);if(p==null||!lc)continue;const l=(v[0]||0)+(v[1]||0);inc+=l*p;cost+=lc.c;cap+=v[2]!=null?v[2]:lc.k;L+=l;nd++}}
+else if(mode==='f'){const d=eff(a,m);if(d.l==null||!d.g||!d.c)return null;const p=priceAt(iso(new Date(yOf(a,m),MM.indexOf(m),15)));if(p==null)return null;inc=d.l*p;cap=d.c*d.g;cost=a.costo*cap;L=d.l;nd=d.g}
+if(!nd)return null;const tot=inc-cost;return{tot,inc,cost,cap,L,nd,cd:cap?tot/cap:null}}
+function annIofc(a){const mode=iofcMode(a);if(!mode)return null;let inc=0,cost=0,cap=0,L=0,any=false;
+for(const m of MESI){const x=monIofc(a,m,mode);if(!x)continue;inc+=x.inc;cost+=x.cost;cap+=x.cap;L+=x.L;any=true}
+if(!any)return null;const tot=inc-cost;return{tot,cd:cap?tot/cap:null,pm:L?inc/L:null,mode}}
 function newGroup(n,lat){const g={id:'g'+Date.now().toString(36),n,lat,rz:[{dal:todayIso(),capi:null,it:lat?[{n:'Fieno',m:'tot',q:null,p:null,u:'q'},{n:'Concentrato',m:'capo',q:null,p:null,u:'q'}]:[{n:'Fieno',m:'tot',q:null,p:null,u:'q'}]}]};S.gruppi.push(g);gSel=g.id;vObj=null;gAdd=false;renderG();mark()}
 function curG(){return S.gruppi.find(g=>g.id===gSel)||S.gruppi[0]||null}
 function renderG(){const g=curG();if(g)gSel=g.id;renderPrice();
@@ -279,14 +283,15 @@ ${(()=>{const p=priceAt(ds);if(p==null||!lr)return '<p class="hint" style="margi
 function update(){const a=cur();
 if(a){const r=calc(a);
 $('kpis').innerHTML=`<div><b>${fmt(r.L,0)}</b><span>litri nell'annata</span></div><div><b>${fmt(r.G,0)}</b><span>giorni di mungitura</span></div><div><b>${fmt(r.t5)}</b><span>L/capo/d, media mesi (pesata ${fmt(r.t5w)})</span></div><div><b>${fmt(r.cm,0)}</b><span>capi munti, media dei mesi</span></div>`;
-syncMonths(a);for(const m of MESI){const x=r.rows[m],el=$('calc-'+m);if(!el)continue;
-el.innerHTML=x.t6==null&&x.lgd==null?'':`<b>${fmt(x.t6)}</b> L/capo nel mese · <b>${fmt(x.t5)}</b> L/capo/d · <b>${fmt(x.lgd,0)}</b> L/d gregge`;
+syncMonths(a);const iom=iofcMode(a);for(const m of MESI){const x=r.rows[m],el=$('calc-'+m);if(!el)continue;
+const io=iom?monIofc(a,m,iom):null,eg=eff(a,m).g;
+el.innerHTML=(x.t6==null&&x.lgd==null?'':`<b>${fmt(x.t6)}</b> L/capo nel mese · <b>${fmt(x.t5)}</b> L/capo/d · <b>${fmt(x.lgd,0)}</b> L/d gregge`)+(io?`<br>IOFC <b>${eur(io.tot,0)}</b> nel mese · <b>${eur(io.cd,3)}</b>/capo/d${iom==='d'&&eg&&io.nd<eg?` · su ${io.nd} gg con prezzo e razione`:''}`:'');
 const gi=document.querySelector(`.mrow[data-m="${m}"] [data-f=g]`),gv=eff(a,m).g;if(gi)gi.classList.toggle('warn',gv!=null&&gv>giorniMax(a,m))}
-$('tot').innerHTML=`<div><span>Totale litri (Tab. 3)</span><b>${fmt(r.L,0)}</b></div><div><span>Totale giorni (Tab. 4)</span><b>${fmt(r.G,0)}</b></div><div><span>L/capo nell'annata (Tab. 6)</span><b>${fmt(r.T6)}</b></div><div><span>L/capo/d media mesi (Tab. 5)</span><b>${fmt(r.t5)}</b></div><div><span>L/capo/d pesata sui giorni</span><b>${fmt(r.t5w)}</b></div>`;}else{$('kpis').innerHTML='';$('tot').innerHTML=''}
+$('tot').innerHTML=`<div><span>Totale litri (Tab. 3)</span><b>${fmt(r.L,0)}</b></div><div><span>Totale giorni (Tab. 4)</span><b>${fmt(r.G,0)}</b></div><div><span>L/capo nell'annata (Tab. 6)</span><b>${fmt(r.T6)}</b></div><div><span>L/capo/d media mesi (Tab. 5)</span><b>${fmt(r.t5)}</b></div><div><span>L/capo/d pesata sui giorni</span><b>${fmt(r.t5w)}</b></div>${(()=>{const io=annIofc(a);return io?`<div><span>IOFC dell'annata</span><b>${eur(io.tot,0)}</b></div><div><span>IOFC per capo/d</span><b>${eur(io.cd,3)}</b></div>`:''})()}`;}else{$('kpis').innerHTML='';$('tot').innerHTML=''}
 renderCmp();draw()}
-function renderCmp(){const A=S.annate,R=A.map(calc);
-const rows=[['Latte totale (L)',(a,r)=>fmt(r.L,0)],['Giorni di mungitura',(a,r)=>fmt(r.G,0)],['Capi munti, media dei mesi',(a,r)=>fmt(r.cm,0)],['Latte per capo nell\'annata (L)',(a,r)=>fmt(r.T6)],['L/capo/d, media dei mesi',(a,r)=>fmt(r.t5)],['L/capo/d, pesata sui giorni',(a,r)=>fmt(r.t5w)],['Latte del gregge per giorno di mungitura (L)',(a,r)=>fmt(r.lgd,0)],['Mese di picco',(a,r)=>r.peak?r.peak+' ('+fmt(eff(a,r.peak).l,0)+' L)':'–'],['Costo alimentare in mungitura (€/d capo)',(a,r)=>fmt(annCost(a,r).cc,2)],['Costo alimentare per litro (€/L)',(a,r)=>fmt(annCost(a,r).cpl,3)],['Prezzo medio del latte (€/L)',(a,r)=>{const x=annIofc(a,r);return x?fmt(x.pm,2):'–'}],['IOFC per capo in mungitura (€/d)',(a,r)=>{const x=annIofc(a,r);return x?eur(x.cd,3):'–'}],['IOFC dell\'annata (€)',(a,r)=>{const x=annIofc(a,r);return x?eur(x.tot,0):'–'}]];
-$('cmp').innerHTML=`<thead><tr><th>Indicatore</th>${A.map(a=>`<th class="${a.id===S.sel?'selc':''}">${esc(a.id)}</th>`).join('')}</tr></thead><tbody>${rows.map(([t,f])=>`<tr><td>${esc(t)}</td>${A.map((a,i)=>`<td class="${a.id===S.sel?'selc':''}">${f(a,R[i])}</td>`).join('')}</tr>`).join('')}</tbody>`}
+function renderCmp(){const A=S.annate,R=A.map(calc),IO=A.map(a=>annIofc(a));
+const rows=[['Latte totale (L)',(a,r)=>fmt(r.L,0)],['Giorni di mungitura',(a,r)=>fmt(r.G,0)],['Capi munti, media dei mesi',(a,r)=>fmt(r.cm,0)],['Latte per capo nell\'annata (L)',(a,r)=>fmt(r.T6)],['L/capo/d, media dei mesi',(a,r)=>fmt(r.t5)],['L/capo/d, pesata sui giorni',(a,r)=>fmt(r.t5w)],['Latte del gregge per giorno di mungitura (L)',(a,r)=>fmt(r.lgd,0)],['Mese di picco',(a,r)=>r.peak?r.peak+' ('+fmt(eff(a,r.peak).l,0)+' L)':'–'],['Costo alimentare in mungitura (€/d capo)',(a,r)=>fmt(annCost(a,r).cc,2)],['Costo alimentare per litro (€/L)',(a,r)=>fmt(annCost(a,r).cpl,3)],['Prezzo medio del latte (€/L)',(a,r,x)=>x?fmt(x.pm,2):'–'],['IOFC per capo in mungitura (€/d)',(a,r,x)=>x?eur(x.cd,3):'–'],['IOFC dell\'annata (€)',(a,r,x)=>x?eur(x.tot,0):'–']];
+$('cmp').innerHTML=`<thead><tr><th>Indicatore</th>${A.map(a=>`<th class="${a.id===S.sel?'selc':''}">${esc(a.id)}</th>`).join('')}</tr></thead><tbody>${rows.map(([t,f])=>`<tr><td>${esc(t)}</td>${A.map((a,i)=>`<td class="${a.id===S.sel?'selc':''}">${f(a,R[i],IO[i])}</td>`).join('')}</tr>`).join('')}</tbody>`}
 const METRICS={l:['Litri nel mese',0],t6:['L/capo nel mese',1],t5:['L/capo/d',2],lgd:['L/d gregge',0]};
 $('metric').innerHTML=Object.entries(METRICS).map(([k,[t]])=>`<button type="button" data-k="${k}" aria-pressed="${k===metric}">${t}</button>`).join('');
 const svg=$('chart');
@@ -352,8 +357,8 @@ const r=dayCalc(v);$('dt-'+k).textContent=r.t;$('dl-'+k).textContent=r.pc;daySum
 $('months').addEventListener('input',e=>{const i=e.target,row=i.closest('.mrow');if(!row)return;const a=cur(),m=row.dataset.m;a.mesi[m]=a.mesi[m]||{l:null,g:null,c:null};a.mesi[m][i.dataset.f]=num(i.value);update();mark()});
 $('del').onclick=()=>{const a=cur();if(!a)return;if(Date.now()-delArm>4000){delArm=Date.now();$('del').textContent='Tocca di nuovo per eliminare '+a.id;return}S.annate.splice(S.annate.indexOf(a),1);S.sel=(S.annate[S.annate.length-1]||{}).id;render();mark()};
 $('metric').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;metric=b.dataset.k;$('metric').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
-function csv(){const n=x=>x==null||!isFinite(x)?'':String(Math.round(x*1000)/1000).replace('.',',');let o='annata;mese;litri;giorni;capi_munti;L_capo_mese;L_capo_d;L_d_gregge\n';
-S.annate.forEach(a=>{const r=calc(a);MESI.forEach(m=>{const d=eff(a,m),x=r.rows[m];if(d.l==null&&d.g==null&&d.c==null)return;o+=[a.id,m,n(d.l),n(d.g),n(d.c),n(x.t6),n(x.t5),n(x.lgd)].join(';')+'\n'})});
+function csv(){const n=x=>x==null||!isFinite(x)?'':String(Math.round(x*1000)/1000).replace('.',',');let o='annata;mese;litri;giorni;capi_munti;L_capo_mese;L_capo_d;L_d_gregge;IOFC_euro_mese;IOFC_euro_capo_d\n';
+S.annate.forEach(a=>{const r=calc(a),iom=iofcMode(a);MESI.forEach(m=>{const d=eff(a,m),x=r.rows[m],io=iom?monIofc(a,m,iom):null;if(d.l==null&&d.g==null&&d.c==null)return;o+=[a.id,m,n(d.l),n(d.g),n(d.c),n(x.t6),n(x.t5),n(x.lgd),n(io&&io.tot),n(io&&io.cd)].join(';')+'\n'})});
 o+='\nannata;litri_totali;giorni_totali;L_capo_annata;L_capo_d_media_mesi;L_capo_d_pesata\n';
 S.annate.forEach(a=>{const r=calc(a);o+=[a.id,n(r.L),n(r.G),n(r.T6),n(r.t5),n(r.t5w)].join(';')+'\n'});
 if(S.prezzi.length){o+='\nprezzo_latte_valido_dal;euro_L\n';S.prezzi.forEach(x=>{o+=x.dal+';'+n(x.p)+'\n'})}
